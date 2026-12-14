@@ -10,6 +10,7 @@ import { FundTransaction, Match } from '@/lib/types';
 import { aggregatePlayerStats, DEFAULT_FEE_PER_PLAYER } from '@/lib/calculations';
 import { exportElementAsImage } from '@/lib/image-exporter';
 import { useTheme } from '@/components/common/ThemeProvider';
+import { useClubAccess } from '@/components/common/ClubAccess';
 import { ReportHeader } from '@/components/common/ReportHeader';
 import {
   getLocalTodayStr,
@@ -33,6 +34,7 @@ const treasuryBank = process.env.NEXT_PUBLIC_TREASURER_BANK || '';
 const treasuryQrPath = process.env.NEXT_PUBLIC_TREASURER_QR_PATH || '';
 
 export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransaction, onDeleteTransaction }) => {
+  const { canEdit } = useClubAccess();
   const { theme } = useTheme();
   const todayStr = getLocalTodayStr();
 
@@ -206,7 +208,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* FORM THU/CHI */}
-      <div className="card p-4 sm:p-5 space-y-4">
+      {canEdit && <div className="card p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--border-color)' }}>
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-lg" style={{ color: greenColor }}><PlusCircle className="w-5 h-5" /></span>
@@ -253,7 +255,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
             {isSubmitting ? 'Đang lưu...' : 'Lưu Giao Dịch'}
           </button>
         </form>
-      </div>
+      </div>}
 
       {/* BỘ LỌC NGÀY + NÚT XUẤT ẢNH BÁO CÁO */}
       <div className="report-toolbar card p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -391,7 +393,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
           {filteredFunds.map(f => <div key={f.id} className="fund-mobile-entry">
             <div><strong>{f.title}</strong><p>{formatVNDate(f.entry_date)}</p></div>
             <strong className={f.amount >= 0 ? 'income-amount' : 'expense-amount'}>{f.amount >= 0 ? '+' : ''}{f.amount.toLocaleString('vi-VN')} đ</strong>
-            <button type="button" className="text-button" onClick={() => onDeleteTransaction(f.id)} aria-label={`Xóa giao dịch ${f.title}`}>Xóa giao dịch</button>
+            {canEdit && <button type="button" className="text-button" onClick={() => onDeleteTransaction(f.id)} aria-label={`Xóa giao dịch ${f.title}`}>Xóa giao dịch</button>}
           </div>)}
           <dl className="fund-mobile-totals">
             <div><dt>Tổng thu</dt><dd>+{filteredIncome.toLocaleString('vi-VN')} đ</dd></div>
@@ -407,7 +409,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
                 <th>Nội Dung</th>
                 <th className="text-right">Thu (+)</th>
                 <th className="text-right">Chi (-)</th>
-                {!exporting && <th className="text-center">Xóa</th>}
+                {canEdit && !exporting && <th className="text-center">Xóa</th>}
               </tr>
             </thead>
             <tbody>
@@ -429,7 +431,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
                     +{filteredMatchPenalty.toLocaleString('vi-VN')} đ
                   </td>
                   <td className="text-right text-base" style={{ color: 'var(--text-muted)' }}>—</td>
-                  {!exporting && (
+                  {canEdit && !exporting && (
                     <td className="text-center text-base" style={{ color: 'var(--text-muted)' }}>
                       <span className="italic opacity-60">Hệ thống</span>
                     </td>
@@ -439,7 +441,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
 
               {filteredFunds.length === 0 && filteredMatchPenalty === 0 ? (
                 <tr>
-                  <td colSpan={exporting ? 4 : 5} className="py-6 text-center" style={{ color: 'var(--text-muted)' }}>
+                  <td colSpan={canEdit && !exporting ? 5 : 4} className="py-6 text-center" style={{ color: 'var(--text-muted)' }}>
                     Không có giao dịch thu/chi trong khoảng đã chọn.
                   </td>
                 </tr>
@@ -454,7 +456,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
                     <td className="text-right font-bold" style={{ color: f.amount < 0 ? redColor : 'transparent' }}>
                       {f.amount < 0 ? `${f.amount.toLocaleString('vi-VN')} đ` : ''}
                     </td>
-                    {!exporting && (
+                    {canEdit && !exporting && (
                       <td className="text-center">
                         <button onClick={() => onDeleteTransaction(f.id)} className="p-1 rounded transition" style={{ color: 'var(--accent-red)' }} title="Xóa giao dịch">
                           <Trash2 className="w-3.5 h-3.5" />
@@ -476,7 +478,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
                     +{filteredIncome.toLocaleString('vi-VN')} đ
                   </td>
                   <td className="text-right text-base py-2 px-3" style={{ color: 'var(--text-muted)' }}>—</td>
-                  {!exporting && <td></td>}
+                  {canEdit && !exporting && <td></td>}
                 </tr>
 
                 {/* 2. Tổng Chi */}
@@ -488,7 +490,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
                   <td className="text-right font-bold text-base py-2 px-3" style={{ color: redColor }}>
                     {filteredExpense > 0 ? `-${filteredExpense.toLocaleString('vi-VN')} đ` : '0 đ'}
                   </td>
-                  {!exporting && <td></td>}
+                  {canEdit && !exporting && <td></td>}
                 </tr>
 
                 {/* 3. Tổng Cộng */}
@@ -499,7 +501,7 @@ export const FundView: React.FC<FundViewProps> = ({ funds, matches, onAddTransac
                   <td colSpan={2} className="text-right font-bold text-base py-3 px-3" style={{ color: filteredTotal >= 0 ? greenColor : redColor }}>
                     {filteredTotal >= 0 ? '+' : ''}{filteredTotal.toLocaleString('vi-VN')} đ
                   </td>
-                  {!exporting && <td></td>}
+                  {canEdit && !exporting && <td></td>}
                 </tr>
               </tfoot>
             )}

@@ -3,22 +3,23 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { ClubAccessContext, ClubRole } from './ClubAccess';
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [ready, setReady] = useState(false);
-  const [access, setAccess] = useState<'checking' | 'allowed' | 'denied' | 'error'>('checking');
+  const [role, setRole] = useState<ClubRole>('viewer');
+  const [checking, setChecking] = useState(true);
+  const [showLogin, setShowLogin] = useState(false);
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    if (!supabase) return;
-    // Keep the auth callback synchronous; database calls run in a separate effect.
+    if (!supabase) { setChecking(false); return; }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      setAccess('checking');
-      setReady(true);
+      setRole('viewer');
+      setChecking(Boolean(next));
       setMessage('');
     });
     return () => subscription.unsubscribe();
@@ -29,10 +30,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
     let active = true;
     const check = async () => {
       try {
-        const { data, error } = await supabase!.rpc('is_club_member');
-        if (active) setAccess(error ? 'error' : data === true ? 'allowed' : 'denied');
+        const { data, error } = await supabase!.rpc('club_access_role');
+        if (!active) return;
+        setRole(!error && (data === 'admin' || data === 'editor') ? data : 'viewer');
+        if (error) setMessage('Chưa xác minh được quyền chỉnh sửa. Bạn vẫn có thể xem dữ liệu.');
+        else setShowLogin(false);
       } catch {
-        if (active) setAccess('error');
+        if (active) setMessage('Chưa xác minh được quyền chỉnh sửa. Bạn vẫn có thể xem dữ liệu.');
+      } finally {
+        if (active) setChecking(false);
       }
     };
     void check();
@@ -65,37 +71,24 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (error) setMessage('Chưa đăng xuất được. Hãy thử lại.');
   };
 
-  if (session && access === 'allowed') {
-    return <>
-      <div className="auth-session-bar">
-        <span>Đã đăng nhập: {session.user.email}</span>
-        <button type="button" className="btn-secondary" onClick={signOut}>Đăng xuất</button>
-      </div>
-      {children}
-    </>;
-  }
-
-  const loading = Boolean(supabase) && (!ready || Boolean(session && access === 'checking'));
-  return <main className="auth-screen">
-    <section className="card auth-card" aria-labelledby="auth-title">
-      <p className="auth-club-name">CLB Pickleball</p>
-      <h1 id="auth-title">{loading ? 'Đang kiểm tra đăng nhập…' : 'Đăng nhập câu lạc bộ'}</h1>
-      {!supabase ? <p role="alert">Chưa cấu hình kết nối. Hãy liên hệ quản trị viên.</p>
-        : loading ? <p role="status">Vui lòng chờ trong giây lát.</p>
-        : session ? <>
-          <p role="alert">{access === 'error'
-            ? 'Chưa kiểm tra được quyền truy cập. Hãy thử tải lại hoặc liên hệ quản trị viên.'
-            : 'Tài khoản này chưa có quyền truy cập câu lạc bộ. Hãy liên hệ quản trị viên để được mời.'}</p>
-          <button type="button" className="btn-secondary" onClick={signOut}>Đăng xuất</button>
-        </> : <>
-          <p>Chỉ thành viên được mời mới có thể xem và cập nhật trận đấu, quỹ nhóm.</p>
-          <form onSubmit={signIn} className="auth-form">
-            <label htmlFor="club-email">Email đã được mời</label>
-            <input id="club-email" type="email" autoComplete="email" required className="input-field" value={email} onChange={e => setEmail(e.target.value)} placeholder="ban@example.com" />
-            <button type="submit" className="btn-primary" disabled={sending}>{sending ? 'Đang gửi…' : 'Gửi liên kết đăng nhập'}</button>
-          </form>
-        </>}
-      {message && <p role="status">{message}</p>}
-    </section>
-  </main>;
+  return <ClubAccessContext.Provider value={role}>
+    <div className="auth-session-bar">
+      <span>{checking ? 'Đang kiểm tra quyền…' : role === 'admin' ? 'Admin' : role === 'editor' ? 'Người được mời · Có quyền chỉnh sửa' : 'Chỉ xem'}{session?.user.email && ` · ${session.user.email}`}</span>
+      {session
+        ? <button type="button" className="btn-secondary" onClick={signOut}>Đăng xuất</button>
+        : <button type="button" className="btn-secondary" onClick={() => setShowLogin(v => !v)} aria-expanded={showLogin}>{showLogin ? 'Đóng đăng nhập' : 'Đăng nhập để chỉnh sửa'}</button>}
+      {role === 'admin' && <a className="btn-secondary" href="https://supabase.com/dashboard/project/umfrxgshugchjzoiekyu/auth/users" target="_blank" rel="noopener noreferrer">Quản lý lời mời</a>}
+    </div>
+    {showLogin && !session && <section className="card auth-card mx-auto my-4" aria-labelledby="auth-title">
+      <h1 id="auth-title">Đăng nhập để chỉnh sửa</h1>
+      <p>Khách có thể xem dữ liệu. Tài khoản được mời mới có quyền thêm, sửa và xóa.</p>
+      {supabase ? <form onSubmit={signIn} className="auth-form">
+        <label htmlFor="club-email">Email đã được mời</label>
+        <input id="club-email" type="email" autoComplete="email" required className="input-field" value={email} onChange={e => setEmail(e.target.value)} placeholder="ban@example.com" />
+        <button type="submit" className="btn-primary" disabled={sending}>{sending ? 'Đang gửi…' : 'Gửi liên kết đăng nhập'}</button>
+      </form> : <p role="alert">Chưa cấu hình kết nối. Hãy liên hệ quản trị viên.</p>}
+    </section>}
+    {message && <p role="status" className="app-main py-2">{message}</p>}
+    {children}
+  </ClubAccessContext.Provider>;
 }

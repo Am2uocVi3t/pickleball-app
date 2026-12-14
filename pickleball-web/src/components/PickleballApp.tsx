@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Header } from '@/components/common/Header';
+import { useClubAccess } from '@/components/common/ClubAccess';
 import { MatchInputForm } from '@/components/matches/MatchInputForm';
 import { DailyRecapCard } from '@/components/matches/DailyRecapCard';
 import { StatsView } from '@/components/stats/StatsView';
@@ -15,6 +16,8 @@ import { UserPlus, X, FileSpreadsheet, RefreshCw } from 'lucide-react';
 import { getLocalTodayStr } from '@/lib/date-utils';
 
 function AppContent() {
+  const { canEdit } = useClubAccess();
+  const requireEdit = () => { if (!canEdit) throw new Error('Chỉ tài khoản được mời mới được chỉnh sửa.'); };
   const [activeTab, setActiveTab] = useState<'matches' | 'stats' | 'funds'>('matches');
 
   // Mặc định là ngày hôm nay theo giờ địa phương (tránh lệch timezone UTC)
@@ -144,6 +147,7 @@ function AppContent() {
 
   // === CRUD: Matches ===
   const handleAddMatches = async (newMatches: Omit<Match, 'id' | 'created_at'>[]) => {
+    requireEdit();
     if (!newMatches.length) return;
     const nowIso = new Date().toISOString();
     if (isSupabaseConfigured && supabase) {
@@ -175,6 +179,7 @@ function AppContent() {
   };
 
   const handleDeleteMatch = async (id: string) => {
+    requireEdit();
     if (isSupabaseConfigured && supabase) {
       const { error } = await supabase.from('matches').delete().eq('id', id);
       if (error) throw error;
@@ -183,6 +188,7 @@ function AppContent() {
   };
 
   const handleEditMatch = async (id: string, updated: Partial<Match>) => {
+    requireEdit();
     if (isSupabaseConfigured && supabase) {
       const { error } = await supabase.from('matches').update(updated).eq('id', id);
       if (error) throw error;
@@ -192,6 +198,7 @@ function AppContent() {
 
   // === CRUD: Funds ===
   const handleAddTransaction = async (tx: Omit<FundTransaction, 'id' | 'created_at'>) => {
+    requireEdit();
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.from('funds').insert([tx]).select();
       if (error) throw error;
@@ -201,6 +208,7 @@ function AppContent() {
   };
 
   const handleDeleteTransaction = async (id: string) => {
+    requireEdit();
     if (isSupabaseConfigured && supabase) {
       const { error } = await supabase.from('funds').delete().eq('id', id);
       if (error) throw error;
@@ -210,6 +218,7 @@ function AppContent() {
 
   // === Xử lý Upload file Excel trực tiếp ===
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    requireEdit();
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -250,8 +259,8 @@ function AppContent() {
           <details className="data-tools">
             <summary>Công cụ dữ liệu</summary>
             <div>
-              <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".xlsx,.xls" className="hidden" />
-              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isImporting || isLoadingData}><FileSpreadsheet size={18} aria-hidden="true" /> Nhập từ Excel</button>
+              {canEdit && <><input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".xlsx,.xls" className="hidden" />
+              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isImporting || isLoadingData}><FileSpreadsheet size={18} aria-hidden="true" /> Nhập từ Excel</button></>}
               {isSupabaseConfigured && <>
                 <button type="button" onClick={loadData} disabled={isLoadingData || isImporting}><RefreshCw size={18} className={isLoadingData ? 'animate-spin' : ''} aria-hidden="true" /> Tải lại từ Supabase</button>
               </>}
@@ -277,7 +286,7 @@ function AppContent() {
         {activeTab === 'matches' && (
           <div className="space-y-4 sm:space-y-6">
             {/* Quản lý danh sách VĐV */}
-            <div className="card p-3 sm:p-4">
+            {canEdit && <div className="card p-3 sm:p-4">
               <button onClick={() => setShowPlayerManager(!showPlayerManager)} className="player-manager-toggle" style={{ color: 'var(--text-secondary)' }}>
                 <span className="flex items-center gap-1.5">
                   <UserPlus className="w-3.5 h-3.5" style={{ color: 'var(--accent-green)' }} />
@@ -366,11 +375,11 @@ function AppContent() {
                   {playerList.length === 0 && <p className="text-base" style={{ color: 'var(--text-muted)' }}>Chưa có VĐV nào. Thêm tên để gợi ý nhanh khi nhập trận.</p>}
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* Grid: Form + Recap Card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
-              <div className="lg:col-span-7">
+              {canEdit && <div className="lg:col-span-7">
                 <MatchInputForm
                   selectedDate={selectedDate}
                   setSelectedDate={setSelectedDate}
@@ -381,8 +390,9 @@ function AppContent() {
                   onEditMatch={handleEditMatch}
                   playerList={playerList}
                 />
-              </div>
-              <div className="lg:col-span-5">
+              </div>}
+              <div className={canEdit ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                {!canEdit && <label className="date-field mb-4">Ngày xem trận<input aria-label="Ngày xem trận" type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)} /></label>}
                 <DailyRecapCard
                   selectedDate={selectedDate}
                   matches={todayMatches}

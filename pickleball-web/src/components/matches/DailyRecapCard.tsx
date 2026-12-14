@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Camera, Copy, Check, Calendar, Flame, AlertCircle, Pencil, Trash2, X, Save, Split } from 'lucide-react';
 import { Match } from '@/lib/types';
+import { useClubAccess } from '@/components/common/ClubAccess';
 import { exportElementAsImage } from '@/lib/image-exporter';
 import { calculateMatchFees, DEFAULT_FEE_PER_PLAYER, parseMultipleMatches } from '@/lib/calculations';
 
@@ -25,6 +26,7 @@ export const DailyRecapCard: React.FC<DailyRecapCardProps> = ({
   onAddMatches,
   playerList,
 }) => {
+  const { canEdit } = useClubAccess();
   const [exporting, setExporting] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -149,7 +151,7 @@ export const DailyRecapCard: React.FC<DailyRecapCardProps> = ({
           <div className="space-y-2">
             {matches.map((match, idx) => {
               const isShutout = match.is_shutout || match.loser_team.includes('(');
-              const isEditing = editingId === match.id;
+              const isEditing = canEdit && editingId === match.id;
 
               return (
                 <div
@@ -195,17 +197,17 @@ export const DailyRecapCard: React.FC<DailyRecapCardProps> = ({
                         <span className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>
                           {match.custom_price > 0 ? `${match.custom_price.toLocaleString('vi-VN')}đ` : '5k'}
                         </span>
-                        {onAddMatches && match.winner_team.includes(',') && match.loser_team.includes(',') && (
+                        {canEdit && onAddMatches && match.winner_team.includes(',') && match.loser_team.includes(',') && (
                           <button onClick={() => handleSplitExistingMatch(match)} className="p-1 rounded transition hover:scale-110" style={{ color: 'var(--accent-amber)' }} title="Tách trận gộp thành nhiều trận">
                             <Split className="w-3 h-3" />
                           </button>
                         )}
-                        <button onClick={() => startEdit(match)} className="p-1 rounded transition" style={{ color: 'var(--text-muted)' }} title="Sửa">
+                        {canEdit && <><button onClick={() => startEdit(match)} className="p-1 rounded transition" style={{ color: 'var(--text-muted)' }} title="Sửa">
                           <Pencil className="w-3 h-3" />
                         </button>
                         <button onClick={() => onDeleteMatch(match.id)} className="p-1 rounded transition" style={{ color: 'var(--accent-red)' }} title="Xóa">
                           <Trash2 className="w-3 h-3" />
-                        </button>
+                        </button></>}
                       </div>
                     </div>
                   )}

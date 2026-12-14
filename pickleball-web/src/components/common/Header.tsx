@@ -2,6 +2,7 @@
 
 import { Trophy, CircleDollarSign, ListPlus, Sun, Moon } from 'lucide-react';
 import { useTheme } from './ThemeProvider';
+import { useClubAccess } from './ClubAccess';
 
 interface HeaderProps {
   activeTab: 'matches' | 'stats' | 'funds';
@@ -10,8 +11,9 @@ interface HeaderProps {
 
 export function Header({ activeTab, setActiveTab }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
+  const { canEdit } = useClubAccess();
   const tabs = [
-    { key: 'matches' as const, label: 'Nhập trận', icon: ListPlus },
+    { key: 'matches' as const, label: canEdit ? 'Nhập trận' : 'Trận đấu', icon: ListPlus },
     { key: 'stats' as const, label: 'Thống kê', icon: Trophy },
     { key: 'funds' as const, label: 'Quỹ nhóm', icon: CircleDollarSign },
   ];
