@@ -322,3 +322,15 @@ input { caret-color: var(--accent-green); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+/* Invitation-only entry uses the same theme as the club screens. */
+.auth-screen { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg-primary); color: var(--text-primary); }
+.auth-card { width: 100%; max-width: 460px; padding: 32px; }
+.auth-card h1 { font-size: 26px; font-weight: 750; line-height: 1.25; margin: 12px 0; }
+.auth-card p { line-height: 1.6; margin: 12px 0; color: var(--text-secondary); }
+.auth-card .auth-club-name { color: var(--accent-green); font-weight: 700; }
+.auth-form { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+.auth-form label { font-weight: 600; }
+.auth-form input, .auth-card button, .auth-session-bar button { min-height: 44px; }
+.auth-session-bar { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; padding: 8px 24px; background: var(--bg-primary); color: var(--text-secondary); }
+.auth-session-bar span { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .auth-card { padding: 24px; } .auth-screen { padding: 16px; } }

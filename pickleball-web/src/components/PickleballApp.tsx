@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { ThemeProvider } from '@/components/common/ThemeProvider';
 import { Header } from '@/components/common/Header';
 import { MatchInputForm } from '@/components/matches/MatchInputForm';
 import { DailyRecapCard } from '@/components/matches/DailyRecapCard';
@@ -414,9 +413,5 @@ function AppContent() {
 }
 
 export default function PickleballApp() {
-  return (
-    <ThemeProvider>
-      <AppContent />
-    </ThemeProvider>
-  );
+  return <AppContent />;
 }

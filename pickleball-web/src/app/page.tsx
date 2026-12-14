@@ -1,6 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { AuthGate } from '@/components/common/AuthGate';
+import { ThemeProvider } from '@/components/common/ThemeProvider';
 
 const PickleballApp = dynamic(() => import('@/components/PickleballApp'), {
   ssr: false,
@@ -15,5 +17,5 @@ const PickleballApp = dynamic(() => import('@/components/PickleballApp'), {
 });
 
 export default function HomePage() {
-  return <PickleballApp />;
+  return <ThemeProvider><AuthGate><PickleballApp /></AuthGate></ThemeProvider>;
 }
