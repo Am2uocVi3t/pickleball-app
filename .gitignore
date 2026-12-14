@@ -21,7 +21,6 @@ coverage/
 # Private data and historical local exports
 /data/
 /pickleball-web/src/lib/real-data.ts
-/pickleball-web/public/qr_img/
 /pickleball-web/qr_img/
 /qr_img/
 

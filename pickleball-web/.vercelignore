@@ -1,7 +1,6 @@
 .env*
 !.env.example
 src/lib/real-data.ts
-public/qr_img/
 qr_img/
 scripts/seed-supabase.mjs
 scripts/sync-excel-data.mjs

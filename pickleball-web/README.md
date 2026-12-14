@@ -30,4 +30,4 @@ Triển khai chỉ cần kết nối với database đã có. Không chạy scri
 
 Không commit `.env.local`, bản xuất database, dữ liệu Excel hoặc khóa tài khoản dịch vụ. Chỉ kiểm tra đọc với dữ liệu production; kiểm tra ghi trên môi trường riêng.
 
-Thông tin thanh toán không được lưu trong repo. Có thể cấu hình `NEXT_PUBLIC_TREASURER_NAME`, `NEXT_PUBLIC_TREASURER_ACCOUNT`, `NEXT_PUBLIC_TREASURER_BANK` và `NEXT_PUBLIC_TREASURER_QR_PATH` nếu chủ tài khoản đồng ý công khai. Chưa cấu hình tên và số tài khoản thì khối thanh toán được ẩn. Các biến này hiển thị công khai khi đưa lên web; chỉ điền sau khi xác nhận phạm vi chia sẻ. Ảnh QR local chưa được phát hành.
+QR trong `public/qr_img/` được phát hành sau khi người dùng xác nhận cho phép công khai QR và thông tin tài khoản. Cấu hình `NEXT_PUBLIC_TREASURER_NAME`, `NEXT_PUBLIC_TREASURER_ACCOUNT`, `NEXT_PUBLIC_TREASURER_BANK` và `NEXT_PUBLIC_TREASURER_QR_PATH` để hiển thị khối thanh toán. Chưa cấu hình tên và số tài khoản thì khối này được ẩn. Các biến này và ảnh QR là thông tin công khai, dù màn hình dữ liệu yêu cầu đăng nhập.
